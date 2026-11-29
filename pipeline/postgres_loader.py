@@ -95,7 +95,7 @@ class PostgresLoader():
         )
 
         if existing_map:
-            raise Exception("Map already exists")
+            return existing_map
 
         cs_map = Map(
             name=map_name
@@ -121,3 +121,19 @@ class PostgresLoader():
         self.db.refresh(guild)
 
         return guild
+
+    def load_match(self, cs_match):
+        existing_match = (
+            self.db.query(Match)
+            .filter(Match.file_hash == cs_match.file_hash)
+            .first()
+        )
+
+        if existing_match:
+            return existing_match
+
+        self.db.add(cs_match)
+        self.db.commit()
+        self.db.refresh(cs_match)
+
+        return cs_match

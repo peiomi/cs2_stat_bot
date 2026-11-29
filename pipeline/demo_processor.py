@@ -82,19 +82,45 @@ class DemoProcessor():
 
         return map_name
 
-    def process_match(self):
+    def process_match(self, map_id):
         if self.demo is None:
             raise ValueError("process_demo() must be called first")
 
-        # need file_hash, map_id, match_date, demo_filename, winning_team (if winning_team in None -> TIE)
+        cs_match = Match(
+            file_hash=self.file_hash,
+            map_id=map_id,
+            demo_filename=self.demo_name
+        )
+        
+        winning_team = None
+        
+        df_rounds = self.demo.parse_event("round_end")
+        if df_rounds.empty or "winner" not in df_rounds.columns:
+            return None
+
+        winner_counts = df_rounds["winner"].value_counts()
+        team2_wins = winner_counts.get(2, 0)
+        team3_wins = winner_counts.get(3, 0)
+
+        if team2_wins > team3_wins:
+            winning_team = "2"
+        elif team3_wins > team2_wins:
+            winning_team = "3"
+            
+        if winning_team:
+            cs_match.winning_team=winning_team
+        
+        return cs_match
+
+        # winning_team (if winning_team in None -> TIE)
 
     
         
 # just for experimenting w demoparser2
 if __name__ == "__main__":
     demo = DemoParser("003853913717792047283_0996826481.dem")
-    df = demo.parse_ticks(["match_start_time", "game_start_time"])
-    print(df[["tick", "match_start_time", "game_start_time"]].drop_duplicates())
+    player_info = demo.parse_player_info()
+    print(player_info)
     """ header = demo.parse_header()
     for key, value in header.items():
         print(key, value) """

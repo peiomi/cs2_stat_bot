@@ -8,7 +8,6 @@ class Match(Base):
     id = Column(Integer, primary_key=True)
     file_hash = Column(String(64), unique=True, nullable=False)
     map_id = Column(Integer, ForeignKey("maps.id"), nullable=False)
-    match_date = Column(Date, nullable=False)
     demo_filename = Column(String, nullable=False)
     winning_team = Column(String)
 

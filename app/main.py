@@ -16,6 +16,6 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME:
- - go back to pipeline, start extracting match data
- - i. am. overwhelmed. (: (: (:
+ - do round processor/loader
+ - pls dont give up (: (: (: 
 """

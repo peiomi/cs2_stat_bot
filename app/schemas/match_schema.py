@@ -1,8 +1,6 @@
 from pydantic import BaseModel, ConfigDict
-from datetime import date
 
 class MatchBase(BaseModel):
-    match_date: date
     winning_team: str | None = None
     demo_filename: str
     file_hash: str

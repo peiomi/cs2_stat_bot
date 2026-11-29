@@ -24,8 +24,11 @@ class Pipeline():
         self.postgres.load_players(players)
 
         map_name = self.processor.process_map()
-        self.postgres.load_map(map_name)
-        file_hash = processed_demo.file_hash
+        cs_map = self.postgres.load_map(map_name)
+
+        processed_match = self.processor.process_match(cs_map.id)
+        if processed_match:
+            cs_match = self.postgres.load_match(processed_match)
 
         # fake TODO code 
         rounds = self.rounds.extract(processed_demo)
