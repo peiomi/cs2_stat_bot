@@ -6,7 +6,7 @@ import discord
 from pathlib import Path
 import hashlib
 
-# tomorrow me you need to figure out: should the state of the processor change o_0 ?
+
 class DemoProcessor():
     def __init__(self, source: str | discord.Attachment):
         self.source = source
@@ -86,11 +86,15 @@ class DemoProcessor():
         if self.demo is None:
             raise ValueError("process_demo() must be called first")
 
+        # need file_hash, map_id, match_date, demo_filename, winning_team (if winning_team in None -> TIE)
+
     
         
 # just for experimenting w demoparser2
 if __name__ == "__main__":
     demo = DemoParser("003853913717792047283_0996826481.dem")
-    header = demo.parse_header()
+    df = demo.parse_ticks(["match_start_time", "game_start_time"])
+    print(df[["tick", "match_start_time", "game_start_time"]].drop_duplicates())
+    """ header = demo.parse_header()
     for key, value in header.items():
-        print(key, value)
+        print(key, value) """
