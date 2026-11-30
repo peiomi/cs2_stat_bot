@@ -6,6 +6,8 @@ import discord
 from pathlib import Path
 import hashlib
 
+from app.models import Match, Round
+
 
 class DemoProcessor():
     def __init__(self, source: str | discord.Attachment):
@@ -56,7 +58,7 @@ class DemoProcessor():
         return self.demo
 
     # doing this to prevent duplicate demos
-    def get_file_hash(self, filename):
+    def get_file_hash(self, filename: str):
         sha256 = hashlib.sha256()
 
         with open(filename, "rb") as f:
@@ -82,7 +84,7 @@ class DemoProcessor():
 
         return map_name
 
-    def process_match(self, map_id):
+    def process_match(self, map_id: int):
         if self.demo is None:
             raise ValueError("process_demo() must be called first")
 
@@ -96,23 +98,52 @@ class DemoProcessor():
         
         df_rounds = self.demo.parse_event("round_end")
         if df_rounds.empty or "winner" not in df_rounds.columns:
-            return None
+            raise Exception("could not process rounds")
 
-        winner_counts = df_rounds["winner"].value_counts()
-        team2_wins = winner_counts.get(2, 0)
-        team3_wins = winner_counts.get(3, 0)
+        team_a_score = 0 # t-start
+        team_b_score = 0 # ct-start
 
-        if team2_wins > team3_wins:
-            winning_team = "2"
-        elif team3_wins > team2_wins:
-            winning_team = "3"
-            
+       
+        TEAM_MAP = { 2: "t", 3: "ct"}
+        rounds = []
+
+        for idx, row in df_rounds.iterrows():
+            round_num = idx + 1
+            winner_side = row.get("winner")
+
+            team_a_side = self._get_team_a_side(round_num)
+
+    
+            if winner_side == team_a_side:
+                team_a_score +=1
+            elif winner_side in (2, 3): 
+                team_b_score +=1
+
+            round_data = {
+                "round_number": round_num,
+                "winning_side": TEAM_MAP.get(winner_side)
+            }
+            rounds.append(round_data)
+
+        if team_a_score > team_b_score:
+            winning_team = "t-start"
+        elif team_b_score > team_a_score:
+            winning_team = "ct-start"
+
         if winning_team:
             cs_match.winning_team=winning_team
-        
-        return cs_match
+            
+        return (cs_match, rounds)
 
-        # winning_team (if winning_team in None -> TIE)
+    def _get_team_a_side(self, round_num: int):
+        if round_num <= 24:
+            return 2 if round_num <= 12 else 3
+
+        else:
+            ot_round = round_num - 25
+            return 2 if (ot_round % 6) < 3 else 3
+
+
 
     
         

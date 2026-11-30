@@ -16,6 +16,7 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME:
- - do round processor/loader
+ - start on player stats extraction
+ - fix tests
  - pls dont give up (: (: (: 
 """

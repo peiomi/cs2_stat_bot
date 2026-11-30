@@ -1,12 +1,9 @@
-from app.models import Player, Map, DiscordUser, GuildMember, Guild
+from app.models import Player, Map, DiscordUser, GuildMember, Guild, Round, Match
 from app.database import SessionLocal
 
 class PostgresLoader():
     def __init__(self):
         self.db = SessionLocal()
-
-    def load(self):
-        pass
 
     def load_players(self, players):
         for _, row in players.iterrows():
@@ -137,3 +134,26 @@ class PostgresLoader():
         self.db.refresh(cs_match)
 
         return cs_match
+
+    def load_rounds(self, match_id, rounds):
+        existing_round_nums = {
+            r_num for (r_num,) in (
+                self.db.query(Round.round_number)
+                .filter(Round.match_id == match_id)
+                .all()
+            )
+        }
+        
+        new_rounds = [
+            Round(
+                match_id=match_id,
+                round_number=r["round_number"],
+                winning_side=r["winning_side"]
+            )
+            for r in rounds
+            if r["round_number"] not in existing_round_nums
+        ]
+
+        if new_rounds:
+            self.db.add_all(new_rounds)
+            self.db.commit()

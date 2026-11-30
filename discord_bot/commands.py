@@ -102,6 +102,6 @@ async def link_steam_id(interaction: discord.Interaction, steam_id: str):
     loader.load_guild_member(guild_member)
 
     await interaction.response.send_message(
-        f"successfully linked {user.username}'s steam account: {player.player_name}"
+        f"successfully linked steam account: {player.player_name}"
     )
 
