@@ -16,7 +16,7 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME:
- - start on player stats extraction
- - fix tests
+ - fix/add tests 
+ - clean up code before moving on
  - pls dont give up (: (: (: 
 """

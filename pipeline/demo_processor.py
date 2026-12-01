@@ -142,16 +142,17 @@ class DemoProcessor():
         else:
             ot_round = round_num - 25
             return 2 if (ot_round % 6) < 3 else 3
-
-
-
     
         
 # just for experimenting w demoparser2
 if __name__ == "__main__":
     demo = DemoParser("003853913717792047283_0996826481.dem")
-    player_info = demo.parse_player_info()
-    print(player_info)
-    """ header = demo.parse_header()
-    for key, value in header.items():
-        print(key, value) """
+    PLAYER_STEAMID = 76561199082149020
+    max_tick = demo.parse_event("round_end")["tick"].max()
+    wanted_fields = wanted_fields = ["kills_total", "deaths_total", "assists_total", "headshot_kills_total", "rank", "damage_total", "total_rounds_played"]
+    df = demo.parse_ticks(wanted_fields, ticks=[max_tick])
+    player_df = df[df["steamid"].astype(str) == str(PLAYER_STEAMID)]
+    if not player_df.empty:
+        player_stats = player_df.iloc[0].to_dict()
+
+    print(player_stats)

@@ -26,7 +26,7 @@ async def process_demo(interaction: discord.Interaction, source: str | discord.A
     )
 
     try:
-        pipeline = Pipeline(source)
+        pipeline = Pipeline(source, user)
         await pipeline.run()
 
     except ValueError as e:

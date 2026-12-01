@@ -1,4 +1,4 @@
-from app.models import Player, Map, DiscordUser, GuildMember, Guild, Round, Match
+from app.models import Player, Map, DiscordUser, GuildMember, Guild, Round, Match, PlayerMatchStats
 from app.database import SessionLocal
 
 class PostgresLoader():
@@ -157,3 +157,22 @@ class PostgresLoader():
         if new_rounds:
             self.db.add_all(new_rounds)
             self.db.commit()
+
+    def load_player_match_stats(self, player_stats):
+        existing_match_stats = (
+            self.db.query(PlayerMatchStats)
+            .filter(
+                PlayerMatchStats.player_id == player_stats.player_id,
+                PlayerMatchStats.match_id == player_stats.match_id
+            )
+            .first()
+        )
+
+        if existing_match_stats:
+            return existing_match_stats
+
+        self.db.add(player_stats)
+        self.db.commit()
+        self.db.refresh(player_stats)
+
+        return player_stats

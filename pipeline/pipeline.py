@@ -6,12 +6,13 @@ from . import (
     PlayerStatsExtractor,
     PostgresLoader
 )
+from app.models import User
 
 class Pipeline():
-    def __init__(self, source: str | discord.Attachment):
+    def __init__(self, source: str | discord.Attachment, user: User):
         self.processor = DemoProcessor(source)
         self.postgres = PostgresLoader()
-
+        self.user = user
         self.kills = KillExtractor()
         self.grenades = GrenadeExtractor()
         self.player_stats = PlayerStatsExtractor()
@@ -32,13 +33,10 @@ class Pipeline():
         cs_match = self.postgres.load_match(processed_match[0])
         self.postgres.load_rounds(cs_match.id, processed_match[1])
 
+        player_stats = self.player_stats.extract(processed_demo, cs_match.id, self.user)
+        self.postgres.load_player_match_stats(player_stats)
 
         # fake TODO code 
         kill_events = self.kills.extract(processed_demo)
         grenade_events = self.grenades.extract(processed_demo)
-        player_stats = self.player_stats.extract(processed_demo)
-
-
-if __name__ == "__main__":
-    pipeline = Pipeline()
-    pipeline.run()
+        
