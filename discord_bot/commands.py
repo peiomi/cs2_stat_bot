@@ -1,18 +1,15 @@
 import requests
 
 from .bot import bot
-from pipeline import Pipeline, PostgresLoader
+from pipeline import Pipeline, PostgresLoader, Queries
 from app.models import Player, DiscordUser, Guild, GuildMember
 
 loader = PostgresLoader()
+query = Queries(loader.db)
 
 @bot.tree.command(name="process-demo")
 async def process_demo(interaction: discord.Interaction, source: str | discord.Attachment):
-    user = (
-        loader.db.query(DiscordUser)
-        .filter(DiscordUser.discord_user_id == interaction.user.id)
-        .first()
-    )
+    user = query.get_user(interaction.user.id)
 
     if not user:
         await interaction.response.send_message(
@@ -78,11 +75,8 @@ async def link_steam_id(interaction: discord.Interaction, steam_id: str):
     if not nickname:
         nickname = interaction.user.display_name
 
-    guild = (
-        loader.db.query(Guild)
-        .filter(Guild.guild_id == interaction.guild.id)
-        .first()
-    )
+    guild = query.get_guild(interaction.guild.id)
+    
     if not guild:
         await interaction.response.send_message(
             "Guild not registered."

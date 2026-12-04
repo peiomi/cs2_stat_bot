@@ -15,8 +15,7 @@ def root():
     return {"message": "CS2 bot API"}
 
 """
-MESSAGE TO TOMMORROW ME:
- - fix/add tests 
+MESSAGE TO TOMMORROW ME: 
  - clean up code before moving on
  - pls dont give up (: (: (: 
 """

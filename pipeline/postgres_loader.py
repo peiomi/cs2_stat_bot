@@ -1,32 +1,33 @@
 from app.models import Player, Map, DiscordUser, GuildMember, Guild, Round, Match, PlayerMatchStats
 from app.database import SessionLocal
+from .queries import Queries
+from pandas import DataFrame
 
 class PostgresLoader():
     def __init__(self):
         self.db = SessionLocal()
+        self.query = Queries(self.db)
 
-    def load_players(self, players):
+    def load_players(self, players: DataFrame) -> list[Player]:
+        loaded_players = []
         for _, row in players.iterrows():
-            existing_player = (
-                self.db.query(Player)
-                .filter(Player.steam_id == row["steamid"])
-                .first()
-            )
+            existing_player = self.query.get_player(row["steamid"])
 
             if not existing_player:
                 player = Player(
                     steam_id=row["steamid"],
-                    name=row["name"]
+                    player_name=row["name"]
                 )
                 self.db.add(player)
+                self.db.flush()
+                loaded_players.append(player)
+
         self.db.commit()
 
-    def load_player(self, player):
-        existing_player = (
-            self.db.query(Player)
-            .filter(Player.steam_id == player.steam_id)
-            .first()
-        )
+        return loaded_players
+
+    def load_player(self, player: Player) -> Player:
+        existing_player = self.query.get_player(player.steam_id)
 
         if existing_player:
             return existing_player
@@ -39,18 +40,9 @@ class PostgresLoader():
         return player
 
 
-    def load_user(self, user, player):
-        existing_user = (
-            self.db.query(DiscordUser)
-            .filter(DiscordUser.discord_user_id == user.discord_user_id)
-            .first()
-        )
-
-        existing_link = (
-            self.db.query(DiscordUser)
-            .filter(DiscordUser.player_id == player.id)
-            .first()
-        )
+    def load_user(self, user: DiscordUser, player: Player) -> DiscordUser:
+        existing_user = self.query.get_user(user.discord_user_id)
+        existing_link = self.query.get_steam_discord_link(player.id)
 
         if existing_user:
             raise Exception("Discord user already linked to a Steam account")
@@ -65,16 +57,12 @@ class PostgresLoader():
 
         return user
 
-    def load_guild_member(self, guild_member):
-        existing_member = (
-            self.db.query(GuildMember)
-            .filter(
-                GuildMember.guild_id == guild_member.guild_id,
-                GuildMember.discord_user_id == guild_member.discord_user_id
-            )
-            .first()
+    def load_guild_member(self, guild_member: GuildMember) -> GuildMember:
+        existing_member = self.query.get_guild_member(
+            guild_member.guild_id, 
+            guild_member.discord_user_id
         )
-
+        
         if existing_member:
             return existing_member
 
@@ -84,12 +72,8 @@ class PostgresLoader():
 
         return guild_member
 
-    def load_map(self, map_name: str):
-        existing_map = (
-            self.db.query(Map)
-            .filter(Map.name == map_name)
-            .first()
-        )
+    def load_map(self, map_name: str) -> Map:
+        existing_map = self.query.get_map(map_name)
 
         if existing_map:
             return existing_map
@@ -103,12 +87,8 @@ class PostgresLoader():
 
         return cs_map
 
-    def load_guild(self, guild):
-        existing_guild = (
-            self.db.query(Guild)
-            .filter(Guild.guild_id == guild.guild_id)
-            .first()
-        )
+    def load_guild(self, guild: Guild) -> Guild:
+        existing_guild = self.query.get_guild(guild.guild_id)
 
         if existing_guild:
             return existing_guild
@@ -119,12 +99,8 @@ class PostgresLoader():
 
         return guild
 
-    def load_match(self, cs_match):
-        existing_match = (
-            self.db.query(Match)
-            .filter(Match.file_hash == cs_match.file_hash)
-            .first()
-        )
+    def load_match(self, cs_match: Match) -> Match:
+        existing_match = self.query.get_match(cs_match.file_hash)
 
         if existing_match:
             return existing_match
@@ -135,7 +111,7 @@ class PostgresLoader():
 
         return cs_match
 
-    def load_rounds(self, match_id, rounds):
+    def load_rounds(self, match_id: int, rounds: list[dict]):
         existing_round_nums = {
             r_num for (r_num,) in (
                 self.db.query(Round.round_number)
@@ -158,16 +134,12 @@ class PostgresLoader():
             self.db.add_all(new_rounds)
             self.db.commit()
 
-    def load_player_match_stats(self, player_stats):
-        existing_match_stats = (
-            self.db.query(PlayerMatchStats)
-            .filter(
-                PlayerMatchStats.player_id == player_stats.player_id,
-                PlayerMatchStats.match_id == player_stats.match_id
-            )
-            .first()
+    def load_player_match_stats(self, player_stats: PlayerMatchStats) -> PlayerMatchStats:
+        existing_match_stats = self.query.get_player_match_stats(
+            player_stats.player_id, 
+            player_stats.match_id
         )
-
+        
         if existing_match_stats:
             return existing_match_stats
 

@@ -1,18 +1,17 @@
 from app.database import SessionLocal
 from app.models import DiscordUser, Player, PlayerMatchStats, Match
 from app.util import CSRank
+from .queries import Queries
 
 class PlayerStatsExtractor():
     def __init__(self):
         self.db = SessionLocal()
-        self.player = None      
+        self.player = None # i dont remember why im keeping track of player here
+        self.query = Queries(self.db)  
 
-    def extract(self, demo, match_id, user):
-        self.player = (
-            self.db.query(Player)
-            .filter(Player.id == user.player_id)
-            .first()
-        )
+    def extract(self, demo, match_id: int, user: DiscordUser) -> PlayerMatchStats:
+        self.player = self.query.get_player_by_id(user.player_id)
+        
         PLAYER_STEAMID = self.player.steam_id
 
         max_tick = demo.parse_event("round_end")["tick"].max()

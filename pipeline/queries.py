@@ -1,0 +1,77 @@
+from app.database import SessionLocal
+from app.models import (
+    Player, DiscordUser, GuildMember, Map, Guild, Match, PlayerMatchStats
+)
+
+class Queries():
+    def __init__(self, db: SessionLocal):
+        self.db = db
+
+    def get_player(self, steam_id: str) -> Player | None:
+        return (
+            self.db.query(Player)
+            .filter(Player.steam_id == steam_id)
+            .first()
+        )
+
+    def get_player_by_id(self, player_id: int) -> Player | None:
+        return (
+            self.db.query(Player)
+            .filter(Player.id == player_id)
+            .first()
+        )
+
+    def get_user(self, discord_user_id: str) -> DiscordUser | None:
+        return (
+            self.db.query(DiscordUser)
+            .filter(DiscordUser.discord_user_id == discord_user_id)
+            .first()
+        )
+
+    def get_steam_discord_link(self, player_id: int) -> DiscordUser | None:
+        return (
+            self.db.query(DiscordUser)
+            .filter(DiscordUser.player_id == player_id)
+            .first()
+        )
+
+    def get_guild_member(self, guild_id: int, discord_user_id: str) -> GuildMember | None:
+        return (
+            self.db.query(GuildMember)
+            .filter(
+                GuildMember.guild_id == guild_id,
+                GuildMember.discord_user_id == discord_user_id
+            )
+            .first()
+        )
+
+    def get_map(self, map_name: str) -> Map | None:
+        return (
+            self.db.query(Map)
+            .filter(Map.name == map_name)
+            .first()
+        )
+
+    def get_guild(self, guild_id: str) -> Guild | None:
+        return (
+            self.db.query(Guild)
+            .filter(Guild.guild_id == guild_id)
+            .first()
+        )
+
+    def get_match(self, file_hash: str) -> Match | None:
+        return (
+            self.db.query(Match)
+            .filter(Match.file_hash == file_hash)
+            .first()
+        )
+
+    def get_player_match_stats(self, player_id: int, match_id: int) -> PlayerMatchStats | None:
+        return (
+            self.db.query(PlayerMatchStats)
+            .filter(
+                PlayerMatchStats.player_id == player_id,
+                PlayerMatchStats.match_id == match_id
+            )
+            .first()
+        )

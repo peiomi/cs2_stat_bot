@@ -4,6 +4,7 @@ import bz2
 import shutil
 import discord
 from pathlib import Path
+from pandas import DataFrame
 import hashlib
 
 from app.models import Match, Round
@@ -16,7 +17,7 @@ class DemoProcessor():
         self.demo_name = ""
         self.file_hash = ""
 
-    async def process_demo(self):
+    async def process_demo(self) -> DemoParser:
         if isinstance(self.source, str):
             response = requests.get(self.source)
             response.raise_for_status()
@@ -58,7 +59,7 @@ class DemoProcessor():
         return self.demo
 
     # doing this to prevent duplicate demos
-    def get_file_hash(self, filename: str):
+    def get_file_hash(self, filename: str) -> str:
         sha256 = hashlib.sha256()
 
         with open(filename, "rb") as f:
@@ -67,7 +68,7 @@ class DemoProcessor():
 
         return sha256.hexdigest()
 
-    def process_players(self):
+    def process_players(self) -> DataFrame:
         if self.demo is None:
             raise ValueError("process_demo() must be called first")
 
@@ -75,7 +76,7 @@ class DemoProcessor():
         
         return players
 
-    def process_map(self):
+    def process_map(self) -> str:
         if self.demo is None:
             raise ValueError("process_demo() must be called first")
 
@@ -84,7 +85,7 @@ class DemoProcessor():
 
         return map_name
 
-    def process_match(self, map_id: int):
+    def process_match(self, map_id: int) -> tuple[Match, list[dict]]:
         if self.demo is None:
             raise ValueError("process_demo() must be called first")
 
@@ -135,7 +136,7 @@ class DemoProcessor():
             
         return (cs_match, rounds)
 
-    def _get_team_a_side(self, round_num: int):
+    def _get_team_a_side(self, round_num: int) -> int:
         if round_num <= 24:
             return 2 if round_num <= 12 else 3
 
