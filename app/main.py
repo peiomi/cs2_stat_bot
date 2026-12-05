@@ -16,6 +16,7 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME: 
- - clean up code before moving on
+ - add a delete from database utility, use in tests
+ - you did amazing yesterday sweetie
  - pls dont give up (: (: (: 
 """
