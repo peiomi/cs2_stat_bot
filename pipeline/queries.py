@@ -103,3 +103,14 @@ class Queries():
     def delete_player_stats(self, player_stats: PlayerMatchStats):
         self.db.delete(player_stats)
         self.db.commit()
+
+    def get_round(self, match_id: int, round_number: int):
+        return (
+            self.db.query(Round)
+            .filter(
+                Round.match_id == match_id,
+                Round.round_number == round_number
+            )
+            .first()
+        )
+        

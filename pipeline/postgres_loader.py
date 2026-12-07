@@ -133,6 +133,8 @@ class PostgresLoader():
         if new_rounds:
             self.db.add_all(new_rounds)
             self.db.commit()
+            
+            return new_rounds
 
     def load_player_match_stats(self, player_stats: PlayerMatchStats) -> PlayerMatchStats:
         existing_match_stats = self.query.get_player_match_stats(

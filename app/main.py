@@ -16,7 +16,6 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME: 
- - add a delete from database utility, use in tests
- - you did amazing yesterday sweetie
+ - i think i made a mistake with the init files LOOK INTO IT
  - pls dont give up (: (: (: 
 """

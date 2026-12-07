@@ -9,7 +9,6 @@ import hashlib
 
 from app.models import Match, Round
 
-
 class DemoProcessor():
     def __init__(self, source: str | discord.Attachment):
         self.source = source
@@ -149,11 +148,36 @@ class DemoProcessor():
 if __name__ == "__main__":
     demo = DemoParser("003853913717792047283_0996826481.dem")
     PLAYER_STEAMID = 76561199082149020
-    max_tick = demo.parse_event("round_end")["tick"].max()
-    wanted_fields = wanted_fields = ["kills_total", "deaths_total", "assists_total", "headshot_kills_total", "rank", "damage_total", "total_rounds_played"]
-    df = demo.parse_ticks(wanted_fields, ticks=[max_tick])
-    player_df = df[df["steamid"].astype(str) == str(PLAYER_STEAMID)]
-    if not player_df.empty:
-        player_stats = player_df.iloc[0].to_dict()
 
-    print(player_stats)
+    df = demo.parse_event(
+        "player_death", 
+        player=["last_place_name", "steamid", "X", "Y", "Z"], 
+        other=["total_rounds_played", "is_warmup_period"]
+        )
+
+    df = df[df["is_warmup_period"] == False]
+
+    player_df = df[
+        (df["attacker_steamid"] == str(PLAYER_STEAMID))
+        |
+        (df["user_steamid"] == str(PLAYER_STEAMID))
+    ]
+    print(len(player_df))
+    print(df["attacker_steamid"].dtype)
+   
+    for _, row in player_df.iterrows():
+        print({
+            "round": row["total_rounds_played"],
+            "killer": row["attacker_steamid"],
+            "victim": row["user_steamid"],
+            "weapon": row["weapon"],
+            "headshot": row["headshot"],
+            "x": row["attacker_X"],
+            "y": row["attacker_Y"],
+            "z": row["attacker_Z"],
+            "is_warmup_period": row["is_warmup_period"]
+        })
+        if row["attacker_steamid"] == str(PLAYER_STEAMID):
+            print("KILL")
+        else:
+            print("DEATH")

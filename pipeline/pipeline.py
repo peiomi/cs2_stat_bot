@@ -31,12 +31,13 @@ class Pipeline():
             raise Exception("couldn't process match")
 
         cs_match = self.postgres.load_match(processed_match[0])
-        self.postgres.load_rounds(cs_match.id, processed_match[1])
+        rounds = self.postgres.load_rounds(cs_match.id, processed_match[1])
 
         player_stats = self.player_stats.extract(processed_demo, cs_match.id, self.user)
         self.postgres.load_player_match_stats(player_stats)
 
+        kill_events = self.kills.extract(processed_demo, cs.match.id, rounds, self.user)
+
         # fake TODO code 
-        kill_events = self.kills.extract(processed_demo)
         grenade_events = self.grenades.extract(processed_demo)
         
