@@ -1,5 +1,3 @@
-# literally why has no one ever told me i can do this
-
 from .player import Player
 from .match import Match
 from .map import Map

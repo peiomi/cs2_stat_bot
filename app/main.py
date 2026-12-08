@@ -16,6 +16,7 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME: 
- - i think i made a mistake with the init files LOOK INTO IT
+ - add start_tick/end_tick fields to Round model
+ - add RoundEnum that correlates ticks/round num
  - pls dont give up (: (: (: 
 """

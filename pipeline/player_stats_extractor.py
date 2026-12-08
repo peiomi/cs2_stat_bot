@@ -1,5 +1,5 @@
 from app.database import SessionLocal
-from app.models import DiscordUser, Player, PlayerMatchStats, Match
+from app import models
 from app.util import CSRank
 from .queries import Queries
 

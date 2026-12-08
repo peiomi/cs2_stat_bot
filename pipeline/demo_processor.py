@@ -149,35 +149,43 @@ if __name__ == "__main__":
     demo = DemoParser("003853913717792047283_0996826481.dem")
     PLAYER_STEAMID = 76561199082149020
 
-    df = demo.parse_event(
-        "player_death", 
-        player=["last_place_name", "steamid", "X", "Y", "Z"], 
-        other=["total_rounds_played", "is_warmup_period"]
-        )
+    all_events = demo.list_game_events()
+    print(all_events)
 
-    df = df[df["is_warmup_period"] == False]
-
-    player_df = df[
-        (df["attacker_steamid"] == str(PLAYER_STEAMID))
-        |
-        (df["user_steamid"] == str(PLAYER_STEAMID))
+    event_names = [
+        "begin_new_match", "round_start", "round_end", "flashbang_detonate",
+        "hegrenade_detonate",  "molotov_detonate", "smokegrenade_detonate", 
+        "player_hurt", "player_blind", "inferno_startburn", "decoy_detonate"
     ]
-    print(len(player_df))
-    print(df["attacker_steamid"].dtype)
-   
-    for _, row in player_df.iterrows():
-        print({
-            "round": row["total_rounds_played"],
-            "killer": row["attacker_steamid"],
-            "victim": row["user_steamid"],
-            "weapon": row["weapon"],
-            "headshot": row["headshot"],
-            "x": row["attacker_X"],
-            "y": row["attacker_Y"],
-            "z": row["attacker_Z"],
-            "is_warmup_period": row["is_warmup_period"]
-        })
-        if row["attacker_steamid"] == str(PLAYER_STEAMID):
-            print("KILL")
-        else:
-            print("DEATH")
+
+
+    begin_new_match_df = next((df for event_name, df in all_events if event_name == 'begin_new_match'), None)
+    match_start_tick = begin_new_match_df['tick'].iloc[0] if begin_new_match_df is not None else 0
+
+    filtered_events = [(event_name, df[df['tick'] >= match_start_tick]) for event_name, df in all_events]
+    for event_name, df in filtered_events:
+        print(event_name)
+        print(df.columns.tolist())
+    
+
+    player_hurt_df = demo.parse_event("player_hurt", player=["weapon"])
+    print(set(player_hurt_df["weapon"].unique()))
+
+
+    wanted_props = [ "player_name", "player_steamid"]
+    tick_values = set()
+    for _, df in filtered_events:
+        tick_values.update(df['tick'].unique())
+    all_ticks = demo.parse_ticks(wanted_props, ticks=list(tick_values))
+
+    all_ticks_map = {}
+    for tick in all_ticks.itertuples():
+        if tick.tick not in all_ticks_map:
+            all_ticks_map[tick.tick] = []
+        all_ticks_map[tick.tick].append(tick)
+
+    game_end_events = next((df for event_name, df in filtered_events if event_name == 'round_end'), None)
+    game_end_tick = max(game_end_events['tick']) if game_end_events is not None else 0
+    scoreboard = all_ticks_map.get(game_end_tick, [])
+
+

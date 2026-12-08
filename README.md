@@ -95,4 +95,5 @@ Entities:
 - Automated demo retrieval
 - Cloud-based processing 
 - Faceit integration
+- My own library that calculates stats
 
