@@ -1,6 +1,8 @@
 from pydantic import BaseModel, ConfigDict
+from ..util import Side
 
 class PlayerMatchStatsBase(BaseModel):
+    starting_side: Side
     kills: int
     deaths: int
     assists: int

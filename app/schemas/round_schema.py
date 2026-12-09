@@ -4,6 +4,8 @@ from ..util import Side
 class RoundBase(BaseModel):
     round_number: int
     winning_side: Side
+    start_tick: int
+    end_tick: int
 
 class RoundCreate(RoundBase):
     pass

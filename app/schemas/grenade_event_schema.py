@@ -8,6 +8,7 @@ class GrenadeEventBase(BaseModel):
     x: float 
     y: float 
     z: float = 0.0
+    tick: int
 
 class GrenadeEventCreate(GrenadeEventBase):
     player_id: int

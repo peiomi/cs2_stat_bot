@@ -6,6 +6,7 @@ class KillEventBase(BaseModel):
     x: float 
     y: float 
     z: float = 0.0
+    tick: int
 
 class KillEventCreate(KillEventBase):
     killer_id: int | None = None

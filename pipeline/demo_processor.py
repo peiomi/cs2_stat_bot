@@ -163,16 +163,8 @@ if __name__ == "__main__":
     match_start_tick = begin_new_match_df['tick'].iloc[0] if begin_new_match_df is not None else 0
 
     filtered_events = [(event_name, df[df['tick'] >= match_start_tick]) for event_name, df in all_events]
-    for event_name, df in filtered_events:
-        print(event_name)
-        print(df.columns.tolist())
-    
 
-    player_hurt_df = demo.parse_event("player_hurt", player=["weapon"])
-    print(set(player_hurt_df["weapon"].unique()))
-
-
-    wanted_props = [ "player_name", "player_steamid"]
+    wanted_props = [ "player_name", "player_steamid", "X", "Y", "Z"]
     tick_values = set()
     for _, df in filtered_events:
         tick_values.update(df['tick'].unique())

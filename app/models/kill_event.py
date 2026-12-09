@@ -12,6 +12,7 @@ class KillEvent(Base):
     victim_id = Column(Integer, ForeignKey("players.id"), nullable=False)
     weapon = Column(String, nullable=False)
     is_headshot = Column(Boolean, default=False, nullable=False)
+    tick = Column(Integer, nullable=False)
 
     # players position during event
     x = Column(Float, nullable=False)

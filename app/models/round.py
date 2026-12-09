@@ -9,6 +9,8 @@ class Round(Base):
     match_id = Column(Integer, ForeignKey("matches.id"), nullable=False)
     round_number = Column(Integer, nullable=False)
     winning_side = Column(String, nullable=False)
+    start_tick = Column(Integer, nullable=False)
+    end_tick = Column(Integer, nullable=False)
 
     cs_match = relationship(
         "Match",

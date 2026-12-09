@@ -13,6 +13,7 @@ class GrenadeEvent(Base):
     grenade_type = Column(Enum(GrenadeType), nullable=False)
     damage = Column(Integer, nullable=False, default=0)
     blind_time = Column(Float)
+    tick = Column(Integer, nullable=False)
 
     x = Column(Float, nullable=False)
     y = Column(Float, nullable=False)

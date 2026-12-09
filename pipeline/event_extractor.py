@@ -129,6 +129,11 @@ round_start
 smokegrenade_detonate
 ['entityid', 'game_time', 'tick', 'user_name', 'user_steamid', 'x', 'y', 'z']
 
+need to add ticks to events models so i can find position of enemies at the time of 
+smoke detonation to show successful blocking by smokes 
+
+same with mollies -> even if it didnt damage anyone it could've blocked them from entering 
+
 hegrenade_detonate
 ['entityid', 'game_time', 'tick', 'user_name', 'user_steamid', 'x', 'y', 'z']
 
