@@ -123,7 +123,7 @@ class PostgresLoader():
         new_rounds = [
             Round(
                 match_id=match_id,
-                round_number=r["round_number"],
+                round_number=r["round_number"] + 1,
                 winning_side=r["winning_side"]
             )
             for r in rounds

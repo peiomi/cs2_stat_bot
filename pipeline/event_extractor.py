@@ -32,10 +32,18 @@ class EventExtractor():
             killer = self.query.get_player_by_steamid(
                 row["attacker_steamid"]
             )
-
             victim = self.query.get_player_by_steamid(
                 row["user_steamid"]
             )
+
+            if killer.steam_id == PLAYER_STEAMID:
+                x=row["attacker_X"]
+                y=row["attacker_Y"]
+                z=row["attacker_Z"]
+            elif victim.steam_id == PLAYER_STEAMID:
+                x=row["user_X"]
+                y=row["user_Y"]
+                z=row["user_Z"]
 
             round_obj = self.query.get_round(match_id, row["total_rounds_played"])
 
@@ -46,9 +54,9 @@ class EventExtractor():
                 victim_id=victim.id,
                 weapon=row["weapon"],
                 is_headshot=row["headshot"],
-                x=row["attacker_X"],
-                y=row["attacker_Y"],
-                z=row["attacker_Z"],
+                x=x,
+                y=y,
+                z=z,
             )
             kill_events.append(event)
 
