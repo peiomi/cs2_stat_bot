@@ -17,6 +17,7 @@ def root():
 """
 MESSAGE TO TOMMORROW ME: 
  - rebuild tables with new models 
- - add KAST info to player stats table
- - figure out how you will keep track of enemy positions @ time of nade events
+ - add KAST info to player stats table 
+    - added is_trade to kill event model, need to figure out how to determine trade
+ - need a utility snapshot model / event_id, tick, player_steamid, team, x, y, z
 """

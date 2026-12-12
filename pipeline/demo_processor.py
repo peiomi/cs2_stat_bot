@@ -147,37 +147,13 @@ class DemoProcessor():
 # just for experimenting w demoparser2
 if __name__ == "__main__":
     demo = DemoParser("003853913717792047283_0996826481.dem")
-    PLAYER_STEAMID = 76561199082149020
+    PLAYER_STEAMID = "76561199082149020"
 
     all_events = demo.list_game_events()
+
     print(all_events)
 
-    event_names = [
-        "begin_new_match", "round_start", "round_end", "flashbang_detonate",
-        "hegrenade_detonate",  "molotov_detonate", "smokegrenade_detonate", 
-        "player_hurt", "player_blind", "inferno_startburn", "decoy_detonate"
-    ]
+    
 
-
-    begin_new_match_df = next((df for event_name, df in all_events if event_name == 'begin_new_match'), None)
-    match_start_tick = begin_new_match_df['tick'].iloc[0] if begin_new_match_df is not None else 0
-
-    filtered_events = [(event_name, df[df['tick'] >= match_start_tick]) for event_name, df in all_events]
-
-    wanted_props = [ "player_name", "player_steamid", "X", "Y", "Z"]
-    tick_values = set()
-    for _, df in filtered_events:
-        tick_values.update(df['tick'].unique())
-    all_ticks = demo.parse_ticks(wanted_props, ticks=list(tick_values))
-
-    all_ticks_map = {}
-    for tick in all_ticks.itertuples():
-        if tick.tick not in all_ticks_map:
-            all_ticks_map[tick.tick] = []
-        all_ticks_map[tick.tick].append(tick)
-
-    game_end_events = next((df for event_name, df in filtered_events if event_name == 'round_end'), None)
-    game_end_tick = max(game_end_events['tick']) if game_end_events is not None else 0
-    scoreboard = all_ticks_map.get(game_end_tick, [])
 
 

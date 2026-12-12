@@ -13,6 +13,7 @@ class KillEvent(Base):
     weapon = Column(String, nullable=False)
     is_headshot = Column(Boolean, default=False, nullable=False)
     tick = Column(Integer, nullable=False)
+    is_trade = Column(Boolean, default=False, nullable=False)
 
     # players position during event
     x = Column(Float, nullable=False)
