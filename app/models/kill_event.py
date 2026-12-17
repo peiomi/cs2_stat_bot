@@ -7,7 +7,6 @@ class KillEvent(Base):
 
     id = Column(Integer, primary_key=True)
     round_id = Column(Integer, ForeignKey("rounds.id"), nullable=False)
-    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False)
     killer_id = Column(Integer, ForeignKey("players.id"))
     victim_id = Column(Integer, ForeignKey("players.id"), nullable=False)
     weapon = Column(String, nullable=False)
@@ -23,4 +22,9 @@ class KillEvent(Base):
     match_round = relationship(
         "Round",
         back_populates="kill_events"
+    )
+
+    player_positions = relationship(
+        "PlayerPositionSnapshot",
+        back_populates="kill_event"
     )

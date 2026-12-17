@@ -8,7 +8,6 @@ class GrenadeEvent(Base):
 
     id = Column(Integer, primary_key=True)
     round_id = Column(Integer, ForeignKey("rounds.id"), nullable=False)
-    match_id = Column(Integer, ForeignKey("matches.id"), nullable=False)
     player_id = Column(Integer, ForeignKey("players.id"), nullable=False)
     grenade_type = Column(Enum(GrenadeType), nullable=False)
     damage = Column(Integer, nullable=False, default=0)
@@ -22,4 +21,9 @@ class GrenadeEvent(Base):
     match_round = relationship(
         "Round",
         back_populates="grenade_events"
+    )
+
+    player_positions = relationship(
+        "PlayerPositionSnapshot",
+        back_populates="grenade_event"
     )

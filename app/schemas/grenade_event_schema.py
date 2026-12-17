@@ -16,7 +16,6 @@ class GrenadeEventCreate(GrenadeEventBase):
 class GrenadeEventResponse(GrenadeEventBase):
     id: int
     round_id: int
-    match_id: int
     player_id: int
 
     model_config = ConfigDict(from_attributes=True)

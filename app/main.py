@@ -15,8 +15,8 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME: 
- - rebuild tables with new models 
  - add KAST info to player stats table 
     - added is_trade to kill event model, need to figure out how to determine trade
- - need a utility snapshot model / event_id, tick, player_steamid, team, x, y, z
+ - remember to do alembic revision for every differnt change 
+ (not one after changing a bunch of tables)
 """

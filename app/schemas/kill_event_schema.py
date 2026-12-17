@@ -14,7 +14,6 @@ class KillEventCreate(KillEventBase):
 
 class KillEventResponse(KillEventBase):
     id: int
-    match_id: int
     round_id: int
     killer_id: int | None
     victim_id: int

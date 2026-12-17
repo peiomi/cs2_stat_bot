@@ -20,3 +20,8 @@ class Player(Base):
         back_populates="player"
     )
 
+    player_position = relationship(
+        "PlayerPositionSnapshot",
+        back_populates="player"
+    )
+
