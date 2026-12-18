@@ -1,2 +1,2 @@
 from .connection import SessionLocal, Base, engine
-from .util import get_db
+from .db import get_db

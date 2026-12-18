@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 class PlayerPositionSnapshotBase(BaseModel):
+    team: str
     x: float
     y: float
     z: float

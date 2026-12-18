@@ -150,3 +150,18 @@ class PostgresLoader():
         self.db.refresh(player_stats)
 
         return player_stats
+
+"""
+how to use IFF in sql alchemy:
+
+from sqlalchemy import func, select
+
+query = select(
+    func.iif(
+        Event.kill_event_id.is_not(None),
+        "Kill event",
+        "Grenade event",
+    ).label("event_type")
+)
+
+"""

@@ -9,6 +9,7 @@ class PlayerPositionSnapshot(Base):
     player_id = Column(Integer, ForeignKey("players.id"))
     kill_event_id = Column(Integer, ForeignKey("kill_events.id"), nullable=True)
     grenade_event_id = Column(Integer, ForeignKey("grenade_events.id"), nullable=True)
+    team = Column(String, nullable=False)
     x = Column(Float)
     y = Column(Float)
     z = Column(Float)

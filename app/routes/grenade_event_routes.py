@@ -7,6 +7,25 @@ from .round_routes import get_round_or_404
 
 router = APIRouter(prefix="/matches/{match_id}/rounds/{round_number}/grenade-events", tags=["Grenade Events"])
 
+def get_nade_event_or_404(
+    event_id: int,
+    db: Session
+):
+
+    nade_event = (
+        db.query(GrenadeEvent)
+        .filter(GrenadeEvert.id == event_id)
+        .first()
+    )
+
+    if not nade_event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Grenade event not found"
+        )
+
+    return nade_event
+
 @router.get("/", response_model=list[GrenadeEventResponse])
 def get_grenade_events(
     match_id: int,
@@ -28,6 +47,16 @@ def get_grenade_events(
 
     return grenade_events
 
+@router.get("/{event_id}", response_model=GrenadeEventResponse)
+def get_grenade_event(
+    event_id: int,
+    db: Session = Depends(get_db)
+):
+
+    return get_nade_event_or_404(event_id, db)
+
+    
+
 @router.post("/", response_model=GrenadeEventResponse, status_code=status.HTTP_201_CREATED)
 def create_grenade_event(
     match_id: int,
@@ -40,11 +69,11 @@ def create_grenade_event(
 
     new_grenade_event = GrenadeEvent(
         round_id=match_round.id,
-        match_id=match_id,
         player_id=grenade_event.player_id,
         grenade_type=grenade_event.grenade_type,
         damage=grenade_event.damage,
         blind_time=grenade_event.blind_time,
+        tick=grenade_event.tick,
         x=grenade_event.x,
         y=grenade_event.y,
         z=grenade_event.z
@@ -55,3 +84,13 @@ def create_grenade_event(
     db.refresh(new_grenade_event)
 
     return new_grenade_event
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_grenade_event(
+    event_id: int,
+    db: Session = Depends(get_db)
+): 
+
+    nade_event = get_nade_event_or_404(event_id, db)
+    db.delete(nade_event)
+    db.commit()
