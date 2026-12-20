@@ -25,4 +25,5 @@ MESSAGE TO TOMMORROW ME:
  - do member on member violence stats - only if played on same team/friendly fire dmg
  - if users are in the same guild as a member that uploaded a demo and are also in demo, 
  automatically extract/upload their stats from that demo
+ - kills through smokes map ?? just stat maybe
 """

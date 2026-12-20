@@ -1,6 +1,7 @@
 from app import SessionLocal
 from .queries import Queries
 from app.models import DiscordUser, KillEvent, GrenadeEvent
+from app.util import GrenadeType
 
 class EventExtractor():
     def __init__(self):
@@ -45,15 +46,17 @@ class EventExtractor():
                 y=row["user_Y"]
                 z=row["user_Z"]
 
-            round_obj = self.query.get_round(match_id, row["total_rounds_played"])
+            round_num = row["total_rounds_played"] + 1
+            round_obj = self.query.get_round(match_id, round_num)
 
             event = KillEvent(
                 round_id=round_obj.id,
-                match_id=match.id,
                 killer_id=killer.id if killer else None,
                 victim_id=victim.id,
                 weapon=row["weapon"],
                 is_headshot=row["headshot"],
+                tick=row["tick"],
+                is_trade=""
                 x=x,
                 y=y,
                 z=z,
@@ -71,62 +74,170 @@ class EventExtractor():
         # tysm demoparser2 peeps for the examples
         event_names = [
             "flashbang_detonate", "hegrenade_detonate", "smokegrenade_detonate", 
-            "player_hurt", "player_blind", "inferno_startburn", "decoy_detonate"
+            "player_hurt", "player_blind", "inferno_startburn", "inferno_expire",
+            "decoy_detonate", "begin_new_match"
         ]
+
+        all_events = demo.parse_events(
+            event_names, 
+            player=["steamid", "X", "Y", "Z"], 
+            other=["total_rounds_played", "is_warmup_period"]
+        )
 
         begin_new_match_df = next((df for event_name, df in all_events if event_name == 'begin_new_match'), None)
-        match_start_tick = begin_new_match_df['tick'].iloc[0] if begin_new_match_df is not None else 0
+        match_start_tick = (
+            begin_new_match_df["tick"].iloc[0]
+            if begin_new_match_df is not None and not begin_new_match_df.empty
+            else 0
+        )
 
         filtered_events = {
-            event_name: df[df['tick'] >= match_start_tick]
+            event_name: df[
+                (df["tick"] >= match_start_tick) &
+                (df["is_warmup_period"] == False)
+            ] 
             for event_name, df in all_events
+            if event_name != "begin_new_match"
         }
-        
+
+        # blind events
         flash_events = filtered_events.get("player_blind")
+        player_flash_df = flash_events[
+            flash_events["attacker_steamid"].astype(str)
+            == PLAYER_STEAMID
+        ]
+
+        # damage events
         player_hurt_events = filtered_events.get("player_hurt")
+        dmg_df = player_hurt_events[player_hurt_events["attacker_steamid"].astype(str) == PLAYER_STEAMID]
+        he_dmg_df = dmg_df[dmg_df["weapon"] == "hegrenade"]
+        molotov_dmg_df = dmg_df[dmg_df["weapon"] == "inferno"]
 
-        flash_detonate_events = filtered_events.get("flashbang_detonate")
-        flash_detonate_df = flash_detonate_events[
-            flash_detonate_events["user_steamid"].astype(str) == str(PLAYER_STEAMID)
-            ]
+        # molly expires events
+        inferno_expires_df = filtered_events["inferno_expire"]
 
-        he_detonate_events = filtered_events.get("hegrenade_detonate")
-        he_detonate_df = he_detonate_events[
-            he_detonate_events["user_steamid"].astype(str) == str(PLAYER_STEAMID)
-        ]
+        dmg_ticks = set(molotov_dmg_df["tick"])
 
-        smoke_detonate_events = filtered_events.get("smokegrenade_detonate")
-        smoke_detonate_df = smoke_detonate_events[
-            smoke_detonate_events["user_steamid"].astype(str) == str(PLAYER_STEAMID)
-        ]
+        all_ticks_map = {}
 
-        molly_starts_burn_events = filtered_events.get("inferno_startburn")
-        molly_starts_burn_df = molly_starts_burn_events[
-            molly_starts_burn_events["user_steamid"].astype(str) == str(PLAYER_STEAMID)
-        ]
+        if dmg_ticks:
+            all_ticks = demo.parse_ticks(["X", "Y", "Z", "team_num"], ticks=list(dmg_ticks))
 
-        decoy_detonates_events = filtered_events.get("decoy_detonate")
-        decoy_detonates_df = decoy_detonates_events[
-            decoy_detonates_events["user_steamid"].astype(str) == str(PLAYER_STEAMID)
-        ]
+            for tick in all_ticks.itertuples():
 
+                if tick.tick not in all_ticks_map:
+                    all_ticks_map[tick.tick] = []
 
-        """ for _, row in player_df.iterrows():
+                all_ticks_map[tick.tick].append(tick)
 
-            event = GrenadeEvent(
-                round_id=,
-                match_id=match_id,
-                player_id=player.id,
-                grenade_type=,
-                damage=,
-                blind_time=,
-                x=,
-                y=,
-                z=
-            )
-            grenade_event.append(event) """
+        grenade_types = {
+            "flashbang_detonate": GrenadeType.FLASHBANG,
+            "hegrenade_detonate": GrenadeType.HE,
+            "smokegrenade_detonate": GrenadeType.SMOKE,
+            "inferno_startburn": GrenadeType.MOLOTOV,
+            "decoy_detonate": GrenadeType.DECOY
+        }
+
+        molotov_intervals = []
+
+        for event_name, grenade_type in grenade_types.items():
+            df = filtered_events.get(event_name)
+            if df is None or df.empty:
+                continue
+
+            player_df = df[df["user_steamid"].astype(str)== PLAYER_STEAMID]
+
+            for _, row in player_df.iterrows():
+                round_num = row["total_rounds_played"] + 1
+                round_obj = self.query.get_round(match_id, round_num)
+
+                event = GrenadeEvent(
+                    round_id=round_obj.id,
+                    player_id=player.id,
+                    grenade_type=grenade_type,
+                    damage=0,
+                    blind_time=0,
+                    tick=row["tick"],
+                    x=row["x"],
+                    y=row["y"],
+                    z=row["z"]
+                )
+
+                if grenade_type == GrenadeType.FLASHBANG:
+                    blinded_players = player_flash_df[
+                        (player_flash_df["entityid"] == row["entityid"]) &
+                        (player_flash_df["tick"] == row["tick"])
+                    ]
+
+                    total_blind_time = blinded_players["blind_duration"].sum()
+                    players_blinded = blinded_players["user_steamid"].nunique()
+                    event.blind_time = (
+                        total_blind_time / players_blinded
+                        if players_blinded > 0
+                        else 0
+                    )
+
+                elif grenade_type == GrenadeType.HE:
+                    nade_dmg = he_dmg_df[
+                        (he_dmg_df["tick"] == row["tick"]) &
+                        (he_dmg_df["total_rounds_played"] == row["total_rounds_played"])
+                    ]
+
+                    # seperate dmg from multiple HE detonating at once
+                    same_tick_hes = filtered_events["hegrenade_detonate"]
+                    same_tick_hes = same_tick_hes[
+                        (
+                            same_tick_hes["tick"] == row["tick"]
+                        ) &
+                        (
+                            same_tick_hes["total_rounds_played"] == row["total_rounds_played"]
+                        )
+                    ]
+
+                    if len(same_tick_hes) == 1:
+                        event.damage = nade_dmg["dmg_health"].sum()
+
+                elif grenade_type == GrenadeType.MOLOTOV:
+                    expiration = inferno_expires_df[
+                        (
+                            inferno_expires_df["entityid"]
+                            == row["entityid"]
+                        ) &
+                        (
+                            inferno_expires_df["tick"]
+                            > row["tick"]
+                        ) &
+                        (
+                            inferno_expires_df["total_rounds_played"]
+                            == row["total_rounds_played"]
+                        )
+                    ].sort_values("tick")
+
+                    if not expiration.empty:
+
+                        start_tick = int(row["tick"])
+                        end_tick = int(
+                            expiration.iloc[0]["tick"]
+                        )
+
+                        molotov_intervals.append({
+                            "entityid": row["entityid"],
+                            "round": row["total_rounds_played"],
+                            "start_tick": start_tick,
+                            "end_tick": end_tick,
+                            "event": event
+                        })
+
+ 
+                grenade_events.append(event)
 
         return grenade_events
+
+    def get_positions(self, demo, ticks):
+        positions = demo.parse_ticks(["X", "Y", "Z"], ticks)
+
+
+        
 
 
 # props 
