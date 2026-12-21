@@ -149,9 +149,13 @@ if __name__ == "__main__":
     demo = DemoParser("003853913717792047283_0996826481.dem")
     PLAYER_STEAMID = "76561199082149020"
 
-    all_events = demo.list_game_events()
+    #all_events = demo.list_game_events()
+    #nades = demo.parse_grenades()
+    #nade_df = nades["grenade_type"].unique()
 
-    print(all_events)
+    player_hurt = demo.parse_event("player_hurt")
+
+    print(player_hurt.columns.tolist())
 
     
 

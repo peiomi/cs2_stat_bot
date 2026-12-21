@@ -138,6 +138,7 @@ class EventExtractor():
             "decoy_detonate": GrenadeType.DECOY
         }
 
+        # stores info for each molly: entityid, round #, start/end tick, event object
         molotov_intervals = []
 
         for event_name, grenade_type in grenade_types.items():
@@ -230,6 +231,25 @@ class EventExtractor():
 
  
                 grenade_events.append(event)
+
+        # solution to seperate damage from multiple mollies 
+        for _, dmg_row in molotov_dmg_df.iterrows():
+            dmg_tick = dmg_row["tick"]
+            dmg_round = dmg_row["total_rounds_played"]
+
+            active_molotovs = [
+                molotov for molotov in molotov_intervals
+                if (
+                    molotov["round"] == dmg_round
+                    and molotov["start_tick"] <= dmg_tick <= molotov["end_tick"]
+                )
+            ]
+
+            if len(active_molotovs) == 1:
+                active_molotovs[0]["event"].damage += dmg_row["dmg_health"]
+
+            elif len(active_molotovs) > 1:
+                victim_steamid
 
         return grenade_events
 
