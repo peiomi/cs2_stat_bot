@@ -1,14 +1,16 @@
+import pandas as pd
+
 from app import SessionLocal
 from .queries import Queries
 from app.models import DiscordUser, KillEvent, GrenadeEvent
-from app.util import GrenadeType
+from app.util import GrenadeType, Side
 
 class EventExtractor():
     def __init__(self):
         self.db = SessionLocal()
         self.query = Queries(self.db)
 
-    def extract_kills(self, demo, match_id: int, rounds, user: DiscordUser) -> List[KillEvent]:
+    def extract_kills(self, demo, match_id: int, user: DiscordUser) -> List[KillEvent]:
         kill_events = []
         player = self.query.get_player_by_id(user.player_id)
 
@@ -16,7 +18,7 @@ class EventExtractor():
 
         df = demo.parse_event(
             "player_death", 
-            player=["last_place_name", "steamid", "X", "Y", "Z"], 
+            player=["last_place_name", "steamid", "X", "Y", "Z", "team_num"], 
             other=["total_rounds_played", "is_warmup_period"]
         )
 
@@ -37,7 +39,7 @@ class EventExtractor():
                 row["user_steamid"]
             )
 
-            if killer.steam_id == PLAYER_STEAMID:
+            if killer and killer.steam_id == PLAYER_STEAMID:
                 x=row["attacker_X"]
                 y=row["attacker_Y"]
                 z=row["attacker_Z"]
@@ -56,16 +58,82 @@ class EventExtractor():
                 weapon=row["weapon"],
                 is_headshot=row["headshot"],
                 tick=row["tick"],
-                is_trade=""
+                is_trade=False,
                 x=x,
                 y=y,
                 z=z,
             )
             kill_events.append(event)
 
+            self._capture_snapshots(event)
+
+        self._mark_trades(df, player_df, kill_events, PLAYER_STEAMID)
+
         return kill_events
 
-    def extract_nades(self, demo, match_id: int, rounds, user: DiscordUser) -> List[GrenadeEvent]:
+    def _mark_trades(self, df, player_df, kill_events, player_steamid):
+        # i am not positive on this math 
+        trade_window_ticks = 5 * 64
+        player = self.query.get_player_by_steamid(player_steamid)
+
+        df = df.sort_values("tick").reset_index(drop=True)
+
+        for _, player_kill_event in player_df.iterrows():
+            # in the df NaaN is used for missing vals
+            if pd.isna(player_kill_event["attacker_steamid"]):
+                continue
+
+            curr_tick = player_kill_event["tick"]
+            curr_round = player_kill_event["total_rounds_played"]
+
+            is_trade = False
+
+            # events where player is killer
+            if player_kill_event["attacker_steamid"] == player_steamid:
+
+                potential_trades = df[
+                    (df["attacker_steamid"] == player_kill_event["user_steamid"])
+                    & (df["tick"] < curr_tick)
+                    & (df["tick"] >= curr_tick - trade_window_ticks)
+                    & (df["total_rounds_played"] == curr_round)
+                ]
+
+                for _, prev_kill in potential_trades.iterrows():
+
+                    # original victim needs to be on current player's team
+                    if prev_kill["user_team_num"] == player_kill_event["attacker_team_num"]:
+                        is_trade = True
+                        break
+
+            # events where player is victim
+            elif player_kill_event["user_steamid"] == player_steamid:
+
+                potential_trades = df[
+                    (df["user_steamid"] == player_kill_event["attacker_steamid"])
+                    & (df["tick"] > curr_tick)
+                    & (df["tick"] <= curr_tick + trade_window_ticks)
+                    & (df["total_rounds_played"] == curr_round)
+                ]
+
+                for _, next_kill in potential_trades.iterrows():
+                    if next_kill["attacker_team_num"] == player_kill_event["user_team_num"]:
+                        is_trade = True
+                        break
+
+            # i will figure out a better solution than looping thru events every time 
+            # but this is all i can wrap my head around rn v_v
+            if is_trade:
+                for event in kill_events:
+                    if event.tick == curr_tick and (event.killer_id == player.id or event.victim_id == player.id):
+                        event.is_trade = True
+                        break
+            
+
+    def _capture_snapshots(self, event):
+        pass
+
+
+    def extract_nades(self, demo, match_id: int, user: DiscordUser) -> List[GrenadeEvent]:
         grenade_events = []
         player = self.query.get_player_by_id(user.player_id)
 
@@ -113,22 +181,10 @@ class EventExtractor():
         he_dmg_df = dmg_df[dmg_df["weapon"] == "hegrenade"]
         molotov_dmg_df = dmg_df[dmg_df["weapon"] == "inferno"]
 
-        # molly expires events
-        inferno_expires_df = filtered_events["inferno_expire"]
+        he_events = []
+        molotov_events = []
 
-        dmg_ticks = set(molotov_dmg_df["tick"])
-
-        all_ticks_map = {}
-
-        if dmg_ticks:
-            all_ticks = demo.parse_ticks(["X", "Y", "Z", "team_num"], ticks=list(dmg_ticks))
-
-            for tick in all_ticks.itertuples():
-
-                if tick.tick not in all_ticks_map:
-                    all_ticks_map[tick.tick] = []
-
-                all_ticks_map[tick.tick].append(tick)
+        inferno_expires_df = filtered_events.get("inferno_expire")
 
         grenade_types = {
             "flashbang_detonate": GrenadeType.FLASHBANG,
@@ -137,9 +193,6 @@ class EventExtractor():
             "inferno_startburn": GrenadeType.MOLOTOV,
             "decoy_detonate": GrenadeType.DECOY
         }
-
-        # stores info for each molly: entityid, round #, start/end tick, event object
-        molotov_intervals = []
 
         for event_name, grenade_type in grenade_types.items():
             df = filtered_events.get(event_name)
@@ -164,6 +217,7 @@ class EventExtractor():
                     z=row["z"]
                 )
 
+
                 if grenade_type == GrenadeType.FLASHBANG:
                     blinded_players = player_flash_df[
                         (player_flash_df["entityid"] == row["entityid"]) &
@@ -172,6 +226,9 @@ class EventExtractor():
 
                     total_blind_time = blinded_players["blind_duration"].sum()
                     players_blinded = blinded_players["user_steamid"].nunique()
+
+                    # blind time is average blind time of all blinded players 
+                    # havent decided if it should be this or average of ALL players blinded & not blinded
                     event.blind_time = (
                         total_blind_time / players_blinded
                         if players_blinded > 0
@@ -179,24 +236,12 @@ class EventExtractor():
                     )
 
                 elif grenade_type == GrenadeType.HE:
-                    nade_dmg = he_dmg_df[
-                        (he_dmg_df["tick"] == row["tick"]) &
-                        (he_dmg_df["total_rounds_played"] == row["total_rounds_played"])
-                    ]
-
-                    # seperate dmg from multiple HE detonating at once
-                    same_tick_hes = filtered_events["hegrenade_detonate"]
-                    same_tick_hes = same_tick_hes[
-                        (
-                            same_tick_hes["tick"] == row["tick"]
-                        ) &
-                        (
-                            same_tick_hes["total_rounds_played"] == row["total_rounds_played"]
-                        )
-                    ]
-
-                    if len(same_tick_hes) == 1:
-                        event.damage = nade_dmg["dmg_health"].sum()
+                    he_events.append({
+                        "round": row["total_rounds_played"],
+                        "tick": int(row["tick"]),
+                        "entityid": row["entityid"],
+                        "event": event
+                    })
 
                 elif grenade_type == GrenadeType.MOLOTOV:
                     expiration = inferno_expires_df[
@@ -205,51 +250,90 @@ class EventExtractor():
                             == row["entityid"]
                         ) &
                         (
-                            inferno_expires_df["tick"]
-                            > row["tick"]
-                        ) &
-                        (
                             inferno_expires_df["total_rounds_played"]
                             == row["total_rounds_played"]
+                        ) &
+                        (
+                            inferno_expires_df["tick"]
+                            > row["tick"]
                         )
                     ].sort_values("tick")
 
-                    if not expiration.empty:
-
-                        start_tick = int(row["tick"])
+                    if expiration.empty:
+                        end_tick = None
+                    else:
                         end_tick = int(
                             expiration.iloc[0]["tick"]
                         )
 
-                        molotov_intervals.append({
-                            "entityid": row["entityid"],
-                            "round": row["total_rounds_played"],
-                            "start_tick": start_tick,
-                            "end_tick": end_tick,
-                            "event": event
-                        })
+                    molotov_events.append({
+                        "round": row["total_rounds_played"],
+                        "start_tick": int(row["tick"]),
+                        "end_tick": end_tick,
+                        "entityid": row["entityid"],
+                        "event": event
+                    })
 
- 
+                self._capture_snapshots(event)
                 grenade_events.append(event)
 
-        # solution to seperate damage from multiple mollies 
-        for _, dmg_row in molotov_dmg_df.iterrows():
-            dmg_tick = dmg_row["tick"]
-            dmg_round = dmg_row["total_rounds_played"]
+        # calculate he damage
+        for _, dmg_row in he_dmg_df.iterrows():
+            dmg_tick = int(dmg_row["tick"])
+            dmg_round = int(dmg_row["total_rounds_played"])
+            damage = int(dmg_row["dmg_health"])
 
-            active_molotovs = [
-                molotov for molotov in molotov_intervals
-                if (
-                    molotov["round"] == dmg_round
-                    and molotov["start_tick"] <= dmg_tick <= molotov["end_tick"]
+            matching_hes = [
+                grenade for grenade in he_events
+                if grenade["round"] == dmg_round and grenade["tick"] == dmg_tick
+            ]
+
+            all_he_detonations = filtered_events.get("hegrenade_detonate")
+
+            same_tick_hes = all_he_detonations[
+                (all_he_detonations["tick"] == dmg_tick) &
+                (
+                    all_he_detonations["total_rounds_played"]
+                    == dmg_round
                 )
             ]
 
-            if len(active_molotovs) == 1:
-                active_molotovs[0]["event"].damage += dmg_row["dmg_health"]
+            if len(matching_hes) == 1 and len(same_tick_hes) == 1:
 
-            elif len(active_molotovs) > 1:
-                victim_steamid
+                matching_hes[0]["event"].damage += damage
+
+            else:
+                raise ValueError(
+                    f"There shouldn't be more than 1 HE thrown by 1 player at the same time,"
+                    f"couldn't assign HE damage at tick {dmg_tick}, round {dmg_round + 1}"
+                )
+
+        # calculate molly damage
+        for _, dmg_row in molotov_dmg_df.iterrows():
+            dmg_tick = int(dmg_row["tick"])
+            dmg_round = int(dmg_row["total_rounds_played"])
+            damage = int(dmg_row["dmg_health"])
+
+            matching_molotovs = [
+                molotov for molotov in molotov_events
+                if (
+                    molotov["round"] == dmg_round
+                    and molotov["start_tick"] <= dmg_tick
+                    and (
+                        molotov["end_tick"] is None
+                        or dmg_tick <= molotov["end_tick"]
+                    )
+                )
+            ]
+
+            if len(matching_molotovs) == 1:
+                matching_molotovs[0]["event"].damage += damage
+
+            else:
+                raise ValueError(
+                    f"There shouldn't be more than 1 molly thrown by 1 player at the same time,"
+                    f"couldn't assign molly damage at tick {dmg_tick}, round {dmg_round + 1}"
+                )
 
         return grenade_events
 
