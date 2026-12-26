@@ -2,8 +2,8 @@ from sqlalchemy import Column, Integer, String, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import relationship
 from ..database import Base
 
-class GuildMember(Base):
-    __tablename__ = "guild_members"
+class GuildMembership(Base):
+    __tablename__ = "guild_membership"
 
     id = Column(Integer, primary_key=True)
     nickname = Column(String)
@@ -18,7 +18,7 @@ class GuildMember(Base):
 
     guild = relationship(
         "Guild",
-        back_populates="guild_members"
+        back_populates="guild_memberships"
     )
 
     __table_args__ = (

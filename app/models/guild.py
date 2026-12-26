@@ -9,7 +9,7 @@ class Guild(Base):
     guild_id = Column(String, unique=True, nullable=False)
     name = Column(String, nullable=False)
 
-    guild_members = relationship(
-        "GuildMember",
+    guild_memberships = relationship(
+        "GuildMembership",
         back_populates="guild"
     )

@@ -11,7 +11,7 @@ class DiscordUser(Base):
     player_id = Column(Integer, ForeignKey("players.id"), unique=True)
 
     guild_memberships = relationship(
-        "GuildMember",
+        "GuildMembership",
         back_populates="discord_user"
     )
 

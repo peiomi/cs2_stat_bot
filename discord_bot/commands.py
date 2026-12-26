@@ -2,7 +2,7 @@ import requests
 
 from .bot import bot
 from pipeline import Pipeline, PostgresLoader, Queries
-from app.models import Player, DiscordUser, Guild, GuildMember
+from app.models import Player, DiscordUser, Guild, GuildMembership
 
 loader = PostgresLoader()
 query = Queries(loader.db)
@@ -83,7 +83,7 @@ async def link_steam_id(interaction: discord.Interaction, steam_id: str):
         )
         return
 
-    guild_member = GuildMember(
+    guild_member = GuildMembership(
         nickname=nickname,
         discord_user_id=user.id,
         guild_id=guild.id

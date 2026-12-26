@@ -1,19 +1,19 @@
 from pydantic import BaseModel, ConfigDict
 
-class GuildMemberBase(BaseModel):
+class GuildMembershipBase(BaseModel):
     nickname: str | None = None
     member_role: str | None = None
 
-class GuildMemberCreate(GuildMemberBase):
+class GuildMembershipCreate(GuildMembershipBase):
     discord_user_id: int
 
-class GuildMemberResponse(GuildMemberBase):
+class GuildMembershipResponse(GuildMembershipBase):
     id: int
     guild_id: int
     discord_user_id: int
 
     model_config = ConfigDict(from_attributes=True)
 
-class GuildMemberUpdate(BaseModel):
+class GuildMembershipUpdate(BaseModel):
     nickname: str | None = None
     member_role: str | None = None

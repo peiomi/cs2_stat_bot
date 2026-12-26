@@ -5,7 +5,7 @@ from .round import Round
 from .kill_event import KillEvent
 from .grenade_event import GrenadeEvent
 from .guild import Guild
-from .guild_member import GuildMember
+from .guild_membership import GuildMembership
 from .discord_user import DiscordUser
 from .player_match_stats import PlayerMatchStats
 from .player_position_snapshot import PlayerPositionSnapshot
