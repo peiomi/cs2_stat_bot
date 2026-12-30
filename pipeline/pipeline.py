@@ -34,5 +34,14 @@ class Pipeline():
         self.postgres.load_player_match_stats(player_stats)
 
         kill_events = self.extractor.extract_kills(processed_demo, cs.match.id, rounds, self.user)
+        kills = self.postgres.load_kill_events(kill_events)
+        for kill in kills:
+            positions = self.extractor.get_positions(processed_demo, kill)
+            self.postgres.load_snapshots(positions)
+
         grenade_events = self.extractor.extract_nades(processed_demo, cs.match.id, rounds, self.user)
+        nades = self.postgres.load_nade_events(grenade_events)
+        for nade in nades:
+            positions = self.extractor.get_positions(processed_demo, nade)
+            self.postgres.load_snapshots(positions)
         

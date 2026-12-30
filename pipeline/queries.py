@@ -104,7 +104,7 @@ class Queries():
         self.db.delete(player_stats)
         self.db.commit()
 
-    def get_round(self, match_id: int, round_number: int):
+    def get_round(self, match_id: int, round_number: int) -> Round | None:
         return (
             self.db.query(Round)
             .filter(
@@ -113,4 +113,39 @@ class Queries():
             )
             .first()
         )
+
+    def get_kill_event(self, victim_id: int, tick: int) -> KillEvent | None:
+        return (
+            self.db.query(KillEvent)
+            .filter(
+                KillEvent.victim_id == victim_id,
+                KillEvent.tick == tick
+            )
+            .first()
+        )
+
+    def get_nade_event(self, player_id: int, tick: int) -> GrenadeEvent | None:
+        return (
+            self.db.query(GrenadeEvent)
+            .filter(
+                GrenadeEvent.player_id == player_id,
+                GrenadeEvent.tick == tick
+            )
+            .first()
+        )
+
+    def get_snapshot(self, event: KillEvent | GrenadeEvent) -> PlayerPositionSnapshot | None:
+       query = (
+        self.db.query(PlayerPositionSnapshot)
+        .filter(PlayerPositionSnapshot.player_id == event.player_id)
+       )
+
+        if isinstance(event, KillEvent):
+            query = query.filter(PlayerPositionSnapshot.kill_event_id == event.id)
+        elif isinstance(event, GrenadeEvent):
+            query = query.filter(PlayerPositionSnapshot.grenade_event_id == event.id)
+
+        return query.first()
+
+
         

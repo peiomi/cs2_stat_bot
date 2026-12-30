@@ -151,6 +151,61 @@ class PostgresLoader():
 
         return player_stats
 
+    def load_kill_events(self, kill_events: list[KillEvent]) -> list[KillEvent]:
+        events = []
+        for event in kill_events:
+            existing_event = self.query.get_kill_event(event.victim_id, event.tick)
+
+            if existing_event:
+                events.append(existing_event)
+                continue
+            
+            self.db.add(event)
+            self.db.commit()
+            self.db.refresh(event)
+
+            events.append(event)
+
+        return events
+
+    def load_nade_events(self, nade_events: list[GrenadeEvent]) -> list[GrenadeEvent]:
+        events = []
+        for event in nade_events:
+            existing_event = self.query.get_nade_event(event.player_id, event.tick)
+
+            if existing_event:
+                events.append(existing_event)
+                continue
+
+            self.db.add(event)
+            self.db.commit()
+            self.db.refresh(event)
+
+            events.append(event)
+
+        return events
+
+    def load_snapshots(self, snapshots: list[PlayerPositionSnapshot]) -> list[PlayerPositionSnapshot]:
+        loaded_snapshots = []
+        for snapshot in snapshots:
+            if snapshot.kill_event_id:
+                event = self.query.get_kill_event(snapshot.kill_event_id)
+            elif snapshot.grenade_event_id:
+                event = self.query.get_nade_event(snapshot.grenade_event_id)
+            existing_snapshot = self.query.get_snapshot(event)
+
+            if existing_snapshot:
+                loaded_snapshots.append(existing_snapshot)
+                continue
+
+            self.db.add(snapshot)
+            self.db.commit()
+            self.db.refresh(snapshot)
+
+            loaded_snapshots.append(snapshot)
+
+        return loaded_snapshots
+
 """
 how to use IFF in sql alchemy:
 

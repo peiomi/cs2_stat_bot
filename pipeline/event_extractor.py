@@ -2,7 +2,7 @@ import pandas as pd
 
 from app import SessionLocal
 from .queries import Queries
-from app.models import DiscordUser, KillEvent, GrenadeEvent
+from app.models import DiscordUser, KillEvent, GrenadeEvent, PlayerPositionSnapshot
 from app.util import GrenadeType, Side
 
 class EventExtractor():
@@ -65,21 +65,19 @@ class EventExtractor():
             )
             kill_events.append(event)
 
-            self._capture_snapshots(event)
-
         self._mark_trades(df, player_df, kill_events, PLAYER_STEAMID)
 
         return kill_events
 
     def _mark_trades(self, df, player_df, kill_events, player_steamid):
-        # i am not positive on this math 
+        # cs is 64 tick, not sure about faceit 
         trade_window_ticks = 5 * 64
         player = self.query.get_player_by_steamid(player_steamid)
 
         df = df.sort_values("tick").reset_index(drop=True)
 
         for _, player_kill_event in player_df.iterrows():
-            # in the df NaaN is used for missing vals
+            # in the df NaN is used for missing vals
             if pd.isna(player_kill_event["attacker_steamid"]):
                 continue
 
@@ -127,10 +125,6 @@ class EventExtractor():
                     if event.tick == curr_tick and (event.killer_id == player.id or event.victim_id == player.id):
                         event.is_trade = True
                         break
-            
-
-    def _capture_snapshots(self, event):
-        pass
 
 
     def extract_nades(self, demo, match_id: int, user: DiscordUser) -> List[GrenadeEvent]:
@@ -274,7 +268,6 @@ class EventExtractor():
                         "event": event
                     })
 
-                self._capture_snapshots(event)
                 grenade_events.append(event)
 
         # calculate he damage
@@ -337,8 +330,31 @@ class EventExtractor():
 
         return grenade_events
 
-    def get_positions(self, demo, ticks):
-        positions = demo.parse_ticks(["X", "Y", "Z"], ticks)
+    def get_positions(self, demo, event):
+        snapshots = []
+        positions = demo.parse_ticks(["X", "Y", "Z", "is_alive", "team_num"], ticks=[event.tick])
+        for _, pos_row in positions.iterrows():
+            if pos_row["team_num"] < 2:
+                continue
+
+            snapshot = PlayerPositionSnapshot(
+                player_id=self.query.get_player(pos_row["user_steamid"]),
+                kill_event_id=None,
+                grenade_event_id=None,
+                team=Side.CT if pos_row["team_num"] == 3 else Side.T,
+                x=pos_row["user_x"],
+                y=pos_row["user_y"],
+                z=pos_row["user_z"]
+            )
+
+            if isinstance(event, GrenadeEvent):
+                snapshot.grenade_event_id=event.id
+            elif isinstance(event, KillEvent):
+                snapshot.kill_event_id=event.id
+
+            snapshots.append(snapshot)
+
+        return snapshots
 
 
         

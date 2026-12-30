@@ -35,9 +35,8 @@ def root():
 
 """
 MESSAGE TO TOMMORROW ME: 
-- i need to make sure event extraction logic makes sense for 
-users uploading demos that were already uploaded by another user
-- finish snapshot extraction/loading
+- right now load_snapshots() is called for each event, this can prob be optimized
+- work on tests make sure extractor/loader works before moving on
 
 - daurnt forget to update alembic if you make changes to the table beyond is_trade
 - make tests for event extractors 
