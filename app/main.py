@@ -36,10 +36,9 @@ def root():
 """
 MESSAGE TO TOMMORROW ME: 
 - right now load_snapshots() is called for each event, this can prob be optimized
-- work on tests make sure extractor/loader works before moving on
-
-- daurnt forget to update alembic if you make changes to the table beyond is_trade
-- make tests for event extractors 
+- i dont think i need coords on killevents now that i have position snapshots
+- load_snapshots test - fix get_snapshot in Queries (kill_event doesnt have player_id)
+- do extractor tests
 
 
 - (for later) do an /update-ranks command for guild leaderboards 

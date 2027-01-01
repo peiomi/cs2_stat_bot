@@ -96,7 +96,9 @@ class DemoProcessor():
         
         winning_team = None
         
+        df_round_starts = self.demo.parse_event("round_start")
         df_rounds = self.demo.parse_event("round_end")
+
         if df_rounds.empty or "winner" not in df_rounds.columns:
             raise Exception("could not process rounds")
 
@@ -107,13 +109,18 @@ class DemoProcessor():
         TEAM_MAP = { 2: "t", 3: "ct"}
         rounds = []
 
+        df_round_starts = df_round_starts.reset_index(drop=True)
+        df_rounds = df_rounds.reset_index(drop=True)
+
         for idx, row in df_rounds.iterrows():
             round_num = idx + 1
-            winner_side = row.get("winner")
 
+            start_tick = int(df_round_starts.iloc[idx]["tick"])
+            end_tick = int(row["tick"])
+
+            winner_side = row.get("winner")
             team_a_side = self._get_team_a_side(round_num)
 
-    
             if winner_side == team_a_side:
                 team_a_score +=1
             elif winner_side in (2, 3): 
@@ -121,14 +128,16 @@ class DemoProcessor():
 
             round_data = {
                 "round_number": round_num,
-                "winning_side": TEAM_MAP.get(winner_side)
+                "winning_side": TEAM_MAP.get(winner_side),
+                "start_tick": start_tick,
+                "end_tick": end_tick
             }
             rounds.append(round_data)
 
         if team_a_score > team_b_score:
-            winning_team = "t-start"
+            winning_team = "t_start"
         elif team_b_score > team_a_score:
-            winning_team = "ct-start"
+            winning_team = "ct_start"
 
         if winning_team:
             cs_match.winning_team=winning_team

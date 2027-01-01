@@ -1,6 +1,7 @@
 from app.database import SessionLocal
 from app.models import (
-    Player, DiscordUser, GuildMember, Map, Guild, Match, PlayerMatchStats
+    Player, DiscordUser, GuildMembership, Map, Guild, Match, Round,
+    PlayerMatchStats, KillEvent, GrenadeEvent, PlayerPositionSnapshot
 )
 
 class Queries():
@@ -16,6 +17,10 @@ class Queries():
 
     def delete_player(self, player: Player):
         self.db.delete(player)
+        self.db.commit()
+
+    def delete_all_players(self):
+        self.db.query(Player).delete()
         self.db.commit()
 
     def get_player_by_id(self, player_id: int) -> Player | None:
@@ -36,6 +41,11 @@ class Queries():
         self.db.delete(user)
         self.db.commit()
 
+    def delete_all_users(self):
+        self.db.query(DiscordUser).delete()
+        self.db.commit()
+
+
     def get_steam_discord_link(self, player_id: int) -> DiscordUser | None:
         return (
             self.db.query(DiscordUser)
@@ -43,18 +53,22 @@ class Queries():
             .first()
         )
 
-    def get_guild_member(self, guild_id: int, discord_user_id: str) -> GuildMember | None:
+    def get_guild_member(self, guild_id: int, discord_user_id: str) -> GuildMembership | None:
         return (
-            self.db.query(GuildMember)
+            self.db.query(GuildMembership)
             .filter(
-                GuildMember.guild_id == guild_id,
-                GuildMember.discord_user_id == discord_user_id
+                GuildMembership.guild_id == guild_id,
+                GuildMembership.discord_user_id == discord_user_id
             )
             .first()
         )
 
-    def delete_guild_member(self, member: GuildMember):
-        self.db.delete(member)
+    def delete_guild_member(self, membership: GuildMembership):
+        self.db.delete(membership)
+        self.db.commit()
+
+    def delete_all_members(self):
+        self.db.query(GuildMembership).delete()
         self.db.commit()
 
     def get_map(self, map_name: str) -> Map | None:
@@ -77,6 +91,10 @@ class Queries():
 
     def delete_guild(self, guild: Guild):
         self.db.delete(guild)
+        self.db.commit()
+
+    def delete_all_guilds(self):
+        self.db.query(Guild).delete()
         self.db.commit()
 
     def get_match(self, file_hash: str) -> Match | None:
@@ -114,6 +132,11 @@ class Queries():
             .first()
         )
 
+    def delete_rounds(self, rounds: list[Round]):
+        for r in rounds:
+            self.db.delete(r)
+            self.db.commit()
+
     def get_kill_event(self, victim_id: int, tick: int) -> KillEvent | None:
         return (
             self.db.query(KillEvent)
@@ -123,6 +146,17 @@ class Queries():
             )
             .first()
         )
+
+    def get_kill_event_by_id(self, event_id: int) -> KillEvent | None:
+        return (
+            self.db.query(KillEvent)
+            .filter(KillEvent.id == event_id)
+            .first()
+        )
+
+    def delete_kill_event(self, event: KillEvent):
+        self.db.delete(event)
+        self.db.commit()
 
     def get_nade_event(self, player_id: int, tick: int) -> GrenadeEvent | None:
         return (
@@ -134,11 +168,22 @@ class Queries():
             .first()
         )
 
+    def get_nade_event_by_id(self, event_id: int) -> GrenadeEvent | None:
+        return (
+            self.db.query(GrenadeEvent)
+            .filter(GrenadeEvent.id == event_id)
+            .first()
+        )
+
+    def delete_nade_event(self, event: GrenadeEvent):
+        self.db.delete(event)
+        self.db.commit()
+
     def get_snapshot(self, event: KillEvent | GrenadeEvent) -> PlayerPositionSnapshot | None:
-       query = (
-        self.db.query(PlayerPositionSnapshot)
-        .filter(PlayerPositionSnapshot.player_id == event.player_id)
-       )
+        query = (
+            self.db.query(PlayerPositionSnapshot)
+            .filter(PlayerPositionSnapshot.player_id == event.player_id)
+        )
 
         if isinstance(event, KillEvent):
             query = query.filter(PlayerPositionSnapshot.kill_event_id == event.id)
@@ -146,6 +191,11 @@ class Queries():
             query = query.filter(PlayerPositionSnapshot.grenade_event_id == event.id)
 
         return query.first()
+
+    def delete_snapshots(self, snapshots: list[PlayerPositionSnapshot]):
+        for s in snapshots:
+            self.db.delete(s)
+            self.db.commit()
 
 
         

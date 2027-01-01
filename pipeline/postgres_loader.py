@@ -1,4 +1,4 @@
-from app.models import Player, Map, DiscordUser, GuildMember, Guild, Round, Match, PlayerMatchStats
+from app.models import Player, Map, DiscordUser, GuildMembership, Guild, Round, Match, PlayerMatchStats
 from app.database import SessionLocal
 from .queries import Queries
 from pandas import DataFrame
@@ -57,20 +57,20 @@ class PostgresLoader():
 
         return user
 
-    def load_guild_member(self, guild_member: GuildMember) -> GuildMember:
+    def load_guild_member(self, guild_membership: GuildMembership) -> GuildMembership:
         existing_member = self.query.get_guild_member(
-            guild_member.guild_id, 
-            guild_member.discord_user_id
+            guild_membership.guild_id, 
+            guild_membership.discord_user_id
         )
         
         if existing_member:
             return existing_member
 
-        self.db.add(guild_member)
+        self.db.add(guild_membership)
         self.db.commit()
-        self.db.refresh(guild_member)
+        self.db.refresh(guild_membership)
 
-        return guild_member
+        return guild_membership
 
     def load_map(self, map_name: str) -> Map:
         existing_map = self.query.get_map(map_name)
@@ -123,8 +123,10 @@ class PostgresLoader():
         new_rounds = [
             Round(
                 match_id=match_id,
-                round_number=r["round_number"] + 1,
-                winning_side=r["winning_side"]
+                round_number=r["round_number"],
+                winning_side=r["winning_side"],
+                start_tick=r["start_tick"],
+                end_tick=r["end_tick"]
             )
             for r in rounds
             if r["round_number"] not in existing_round_nums
@@ -189,9 +191,9 @@ class PostgresLoader():
         loaded_snapshots = []
         for snapshot in snapshots:
             if snapshot.kill_event_id:
-                event = self.query.get_kill_event(snapshot.kill_event_id)
+                event = self.query.get_kill_event_by_id(snapshot.kill_event_id)
             elif snapshot.grenade_event_id:
-                event = self.query.get_nade_event(snapshot.grenade_event_id)
+                event = self.query.get_nade_event_by_id(snapshot.grenade_event_id)
             existing_snapshot = self.query.get_snapshot(event)
 
             if existing_snapshot:

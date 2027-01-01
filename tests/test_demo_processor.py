@@ -1,6 +1,6 @@
 import unittest
-from unittest.mock import patch, MagicMock
-from pipeline import DemoProcessor
+from unittest.mock import patch, MagicMock, mock_open
+from pipeline.demo_processor import DemoProcessor
 from app.models import Player
 
 class TestDemoProcessor(unittest.IsolatedAsyncioTestCase):
@@ -35,7 +35,6 @@ class TestDemoProcessor(unittest.IsolatedAsyncioTestCase):
             "test.dem"
         )
 
-
     
     def test_process_players_posts_each_player(self):
         processor = DemoProcessor("url")
@@ -58,6 +57,42 @@ class TestDemoProcessor(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(players[1].steamid, "124")
         self.assertEqual(players[1].name, "boberton")
+
+    def test_file_hashing_same_name_diff_demo(self):
+        demo_file1 = mock_open(read_data="peiomi winner winner chicken dinner".encode("utf-8"))
+        processor1 = DemoProcessor(demo_file1)
+        with patch("builtins.open", demo_file1):
+            with open("demo.dem", "r") as f:
+                content = f.read()
+                hashed_demo1 = processor1.get_file_hash("demo.dem")
+
+        demo_file2 = mock_open(read_data="peiomi now level 10 faceit 20k global elite master chef".encode("utf-8"))
+        processor2 = DemoProcessor(demo_file2)
+        with patch("builtins.open", demo_file2):
+            with open("demo.dem", "r") as f:
+                content = f.read()
+                hashed_demo2 = processor2.get_file_hash("demo.dem")
+
+        self.assertNotEqual(hashed_demo1, hashed_demo2)
+
+    def test_file_hashing_same_demo_diff_name(self):
+        demo_file1 = mock_open(read_data="peiomi winner winner chicken dinner".encode("utf-8"))
+        processor1 = DemoProcessor(demo_file1)
+        with patch("builtins.open", demo_file1):
+            with open("demo1.dem", "r") as f:
+                content = f.read()
+                hashed_demo1 = processor1.get_file_hash("demo1.dem")
+
+        demo_file2 = mock_open(read_data="peiomi winner winner chicken dinner".encode("utf-8"))
+        processor2 = DemoProcessor(demo_file2)
+        with patch("builtins.open", demo_file2):
+            with open("demo2.dem", "r") as f:
+                content = f.read()
+                hashed_demo2 = processor2.get_file_hash("demo2.dem")
+
+        self.assertEqual(hashed_demo1, hashed_demo2)
+
+
 
    
 
