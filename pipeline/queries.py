@@ -1,3 +1,5 @@
+from sqlalchemy import func, select
+
 from app.database import SessionLocal
 from app.models import (
     Player, DiscordUser, GuildMembership, Map, Guild, Match, Round,
@@ -135,7 +137,7 @@ class Queries():
     def delete_rounds(self, rounds: list[Round]):
         for r in rounds:
             self.db.delete(r)
-            self.db.commit()
+        self.db.commit()
 
     def get_kill_event(self, victim_id: int, tick: int) -> KillEvent | None:
         return (
@@ -180,22 +182,43 @@ class Queries():
         self.db.commit()
 
     def get_snapshot(self, event: KillEvent | GrenadeEvent) -> PlayerPositionSnapshot | None:
-        query = (
-            self.db.query(PlayerPositionSnapshot)
-            .filter(PlayerPositionSnapshot.player_id == event.player_id)
-        )
+        query = (self.db.query(PlayerPositionSnapshot))
 
         if isinstance(event, KillEvent):
-            query = query.filter(PlayerPositionSnapshot.kill_event_id == event.id)
+            player_id = event.killer_id or event.victim_id
+            query = query.filter(
+                PlayerPositionSnapshot.kill_event_id == event.id,
+                PlayerPositionSnapshot.player_id == player_id
+                )
+
         elif isinstance(event, GrenadeEvent):
-            query = query.filter(PlayerPositionSnapshot.grenade_event_id == event.id)
+            player_id = event.player_id
+            query = query.filter(
+                PlayerPositionSnapshot.grenade_event_id == event.id,
+                PlayerPositionSnapshot.player_id == player_id
+            )
 
         return query.first()
 
     def delete_snapshots(self, snapshots: list[PlayerPositionSnapshot]):
         for s in snapshots:
             self.db.delete(s)
-            self.db.commit()
+        self.db.commit()
 
+
+"""
+how to use IFF in sql alchemy:
+
+from sqlalchemy import func, select
+
+query = select(
+    func.iif(
+        Event.kill_event_id.is_not(None),
+        "Kill event",
+        "Grenade event",
+    ).label("event_type")
+)
+
+"""
 
         

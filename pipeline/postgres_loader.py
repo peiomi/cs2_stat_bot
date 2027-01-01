@@ -208,17 +208,4 @@ class PostgresLoader():
 
         return loaded_snapshots
 
-"""
-how to use IFF in sql alchemy:
 
-from sqlalchemy import func, select
-
-query = select(
-    func.iif(
-        Event.kill_event_id.is_not(None),
-        "Kill event",
-        "Grenade event",
-    ).label("event_type")
-)
-
-"""
